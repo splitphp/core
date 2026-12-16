@@ -59,16 +59,12 @@ class Dbmetadata
   private static array $collection;
 
   /**
-   * @var array $tableKeys
-   * Stores table's primary keys.
-   */
-  private static array $tableKeys;
-
-  /**
    * @var array $storedProcedures
    * Stores the names of stored procedures in the database.
    */
   private static array $storedProcedures = [];
+
+  private static array $dbVars = [];
 
   /** 
    * Create a new empty cache file, if it doesn't exist.
@@ -99,8 +95,19 @@ class Dbmetadata
   public static function clearPersistences()
   {
     self::$collection = [];
-    self::$tableKeys = [];
     self::$storedProcedures = [];
+  }
+
+  public static function getAutoIncrementAmount(): int
+  {
+    if(!isset(self::$dbVars['auto_increment_increment'])){
+      $sql = ObjLoader::load(CORE_PATH . "/database/" . Database::getRdbmsName() . "/class.sql.php");
+      $sqlobj = $sql->write('SELECT @@SESSION.auto_increment_increment AS incrementAmount;', array(), 'INFORMATION_SCHEMA')->output(true);
+      $res = Database::getCnn('main')->runsql($sqlobj);
+
+      self::$dbVars['auto_increment_increment'] = $res[0]?->incrementAmount ?? 1;
+    }
+    return self::$dbVars['auto_increment_increment'];
   }
 
   /** 
@@ -162,22 +169,17 @@ class Dbmetadata
   }
 
   /** 
-   * Returns the specified table's primary key name from the Dbmetadata::tableKeys collection. If the key is not found in the collection,
+   * Returns the specified table's primary key data object from the collection. If the key is not found in the collection,
    * read it from the database, save it in the collection, then returns it.
    * 
    * @param string $tablename
-   * @return string 
+   * @return ?object 
    */
-  public static function tbPrimaryKey(string $tablename)
+  public static function tbPrimaryKey(string $tablename): ?object
   {
-    if (!isset(self::$tableKeys[$tablename])) {
-      $sql = ObjLoader::load(CORE_PATH . "/database/" . Database::getRdbmsName() . "/class.sql.php");
-      $res_f = Database::getCnn('main')->runsql($sql->write("SHOW KEYS FROM `" . $tablename . "` WHERE Key_name = 'PRIMARY'", array(), $tablename)->output(true));
+    if (!isset(self::$collection[$tablename]?->{'key'})) self::getTbColumnsAndKey($tablename);
 
-      self::$tableKeys[$tablename] = $res_f[0]->Column_name;
-    }
-
-    return self::$tableKeys[$tablename];
+    return self::$collection[$tablename]['key'];
   }
 
   /** 
@@ -646,7 +648,8 @@ class Dbmetadata
       if ($row->Key === "PRI") {
         $key = (object) array(
           'keyname' => $row->Field,
-          'keyalias' => $tablename . "_" . $row->Field
+          'keyalias' => $tablename . "_" . $row->Field,
+          'autoIncrement' => ($row->Extra === "auto_increment")
         );
       }
     }

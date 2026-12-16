@@ -100,7 +100,7 @@ class Dao
    * @var mixed $storedProcedures
    * The last stored procedure execution result's value.
    */
-  private $lastProcResult = null;
+  private mixed $lastProcResult = null;
 
   /**
    * @var string|null $dbname
@@ -212,35 +212,50 @@ class Dao
   }
 
   /** 
-   * Inserts the data passed on $obj as a new register on the database, then returns this object, with the newly created primary ey added to it. 
+   * Inserts the data passed on $dataset as one or multiple new registers on the database, then returns the registered objects, with the newly created primary key added to it. 
    * If $debug were set to true, return the resulting Sqlobj, instead.
    * 
-   * @param object|array $obj
+   * @param object|array $dataset
    * @param boolean $debug = false
    * @return object|Sqlobj
    */
-  public final function insert($obj, bool $debug = false)
+  public final function insert(object|array $dataset, bool $debug = false)
   {
     if (is_null($this->workingTable)) {
       throw new Exception('Invalid Working Table Name. Dao is not properly set up');
-      return false;
     }
 
-    $obj = (object) $obj;
+    $dataset = (array) $dataset;
 
-    $sql = $this->sqlBuilder->insert($obj, $this->workingTable);
+    $sql = $this->sqlBuilder->insert($dataset, $this->workingTable);
 
     if ($debug)
       return $sql->output(true);
 
     $this->selectDatabase();
     $res = Database::getCnn('main')->runsql($sql->output(true));
-    $key = Dbmetadata::tbPrimaryKey($this->workingTable);
-    $obj->$key = $res;
+    $this->handleInsertedIds($dataset, $res);
 
     $this->returnToPreviousExecution();
 
-    return $obj;
+    return count($dataset) > 1 ? $dataset : $dataset[0];
+  }
+
+  private function handleInsertedIds(object|array &$dataset, int $lastInsertedId): void
+  {
+    $dataset = array_is_list($dataset) ? $dataset : [$dataset];
+
+    $priKey = Dbmetadata::tbPrimaryKey($this->workingTable);
+    
+    foreach ($dataset as &$item) {
+      $item = (object) $item;
+      
+      if ($priKey->autoIncrement) {
+        $incrementAmount = Dbmetadata::getAutoIncrementAmount();
+        $item->{$priKey->keyname} = $lastInsertedId;
+        $lastInsertedId += $incrementAmount;
+      }
+    }
   }
 
   /** 

@@ -1,9 +1,9 @@
 🚀 SPLIT PHP Framework - Release Notes
 ---
 
-📦 Version: 2.3.7
+📦 Version: 2.3.8
 📅 Release Date: 2026-10-13
-🔄 Last Update: 2026-11-24
+🔄 Last Update: 2026-12-16
 📄 License: MIT
 👤 Authors: 
   - Gabriel Valentoni Guelfi (https://github.com/gabriel-guelfi)
@@ -45,6 +45,8 @@ read the message or if it is meant only for the logs.
     ▸ Web Service now exposes a getRoutes() method for introspecting registered endpoints (e.g. exporting the API as a Postman Collection).
 
     ▸ Class ModLoader is now "ModsManager"; added ModsManager::modExists($modName) static method.
+
+    ▸ `Dao::insert()` now accepts lists of registers for inserts of batches.
 
 ---
 

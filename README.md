@@ -14,7 +14,7 @@
 
 > Release Date: 2026-10-13
 
-> Last Update: 2026-11-24
+> Last Update: 2026-12-16
 
 🌱 Added a Seed system
 
@@ -31,6 +31,8 @@
 ⚙️ Support for spawning multiple parallel isolate processes that executes an arbitrary function.
 
 🧩 Class ModLoader is now "ModsManager" and added modExists($name) static method in it.
+
+📥 `Dao::insert()` now accepts lists of registers for inserts of batches.
 
 **Read more in the _Release Notes.txt_ file.**
 
