@@ -217,9 +217,9 @@ class Dao
    * 
    * @param object|array $dataset
    * @param boolean $debug = false
-   * @return object|Sqlobj
+   * @return object|array
    */
-  public final function insert(object|array $dataset, bool $debug = false)
+  public final function insert(object|array $dataset, bool $debug = false): object|array
   {
     if (is_null($this->workingTable)) {
       throw new Exception('Invalid Working Table Name. Dao is not properly set up');
@@ -246,10 +246,10 @@ class Dao
     $dataset = array_is_list($dataset) ? $dataset : [$dataset];
 
     $priKey = Dbmetadata::tbPrimaryKey($this->workingTable);
-    
+
     foreach ($dataset as &$item) {
       $item = (object) $item;
-      
+
       if ($priKey->autoIncrement) {
         $incrementAmount = Dbmetadata::getAutoIncrementAmount();
         $item->{$priKey->keyname} = $lastInsertedId;
