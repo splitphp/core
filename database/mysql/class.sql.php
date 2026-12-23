@@ -43,7 +43,7 @@ require_once CORE_PATH . '/database/class.vocab.php';
  * 
  * This class is meant to be an input object to perform SQL queries.
  *
- * @package SplitPHP\Database\Mysql
+ * @package SplitPHP\Database
  */
 class Sqlobj
 {
@@ -117,7 +117,7 @@ class Sqlobj
  *
  * This is a SQL builder class, responsible for building and managing the SQL query commands.
  *
- * @package SplitPHP/Database/Mysql
+ * @package SplitPHP/Database
  */
 class Sql
 {

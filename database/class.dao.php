@@ -144,7 +144,7 @@ class Dao
    * 
    * @return string 
    */
-  public function __toString()
+  public function __toString(): string
   {
     return "class:" . __CLASS__ . "(Table:{$this->workingTable})";
   }
@@ -157,7 +157,7 @@ class Dao
    * @param array  $arguments  The parameters passed.
    * @throws Exception         If the procedure does not exist.
    */
-  public function __call($name, $arguments)
+  public function __call(string $name, array $arguments): self
   {
     // Check if the stored procedure exists:
     if (!in_array($name, $this->storedProcedures)) {
@@ -181,9 +181,9 @@ class Dao
    * so it can be captured by the user.
    *
    * @param mixed $var  The specified variable where the results will be placed on.
-   * @return void
+   * @return self
    */
-  public function outputProcResult(&$var)
+  public function outputProcResult(&$var): self
   {
     $var = $this->lastProcResult;
     return $this;
@@ -193,10 +193,10 @@ class Dao
    * Updates current execution control with the current state, resets this state, setting Dao::workingTable with the passed $tableName, registers 
    * a new execution on execution control, then returns the instance of the class.
    * 
-   * @param string $tableName
-   * @return Dao 
+   * @param string $workingTableName
+   * @return self 
    */
-  public final function startOperation(string $workingTableName)
+  public final function startOperation(string $workingTableName): self
   {
     $this->updateCurrentExecution();
 
@@ -221,6 +221,8 @@ class Dao
    */
   public final function insert(object|array $dataset, bool $debug = false): object|array
   {
+    $outputType = is_array($dataset) && array_is_list($dataset) ? 'array' : 'object';
+
     if (is_null($this->workingTable)) {
       throw new Exception('Invalid Working Table Name. Dao is not properly set up');
     }
@@ -238,7 +240,10 @@ class Dao
 
     $this->returnToPreviousExecution();
 
-    return count($dataset) > 1 ? $dataset : $dataset[0];
+    return match($outputType){
+      'array' => $dataset,
+      'object' => $dataset[0]
+    };
   }
 
   private function handleInsertedIds(object|array &$dataset, int $lastInsertedId): void
@@ -266,11 +271,10 @@ class Dao
    * @param boolean $debug = false
    * @return integer|Sqlobj
    */
-  public final function update($obj, bool $debug = false)
+  public final function update($obj, bool $debug = false): int|Sqlobj
   {
     if (is_null($this->workingTable)) {
       throw new Exception('Invalid Working Table Name. Dao is not properly set up');
-      return false;
     }
 
     $obj = (object) $obj;
@@ -302,11 +306,10 @@ class Dao
    * @param boolean $debug = false
    * @return integer|Sqlobj
    */
-  public final function delete(bool $debug = false)
+  public final function delete(bool $debug = false): int|Sqlobj
   {
     if (is_null($this->workingTable)) {
       throw new Exception('Invalid Working Table Name. Dao is not properly set up');
-      return false;
     }
 
     if (!empty($this->params)) {
@@ -337,12 +340,11 @@ class Dao
    * @param boolean $debug = false
    * @return array|Sqlobj
    */
-  public final function find(?string $sql = null, bool $debug = false)
+  public final function find(?string $sql = null, bool $debug = false): array|Sqlobj
   {
     // Check for defined entity:
     if (is_null($this->workingTable)) {
       throw new Exception('Invalid Working Table Name. Dao is not properly set up');
-      return false;
     }
 
     // If argument is a SQL file path, include it, else treat argument as the SQL itself:
@@ -427,9 +429,9 @@ class Dao
    * 
    * @param string $sql = null
    * @param boolean $debug = false
-   * @return object|Sqlobj
+   * @return ?object|Sqlobj
    */
-  public final function first(?string $sql = null, bool $debug = false)
+  public final function first(?string $sql = null, bool $debug = false): ?object
   {
     $dbData = $this->find($sql, $debug);
 
@@ -449,7 +451,7 @@ class Dao
    * @param boolean $debug = false
    * @return array|Sqlobj
    */
-  public final function fetch(callable $callback, ?string $sql = null, $debug = false)
+  public final function fetch(callable $callback, ?string $sql = null, $debug = false): array|Sqlobj
   {
     // Gets query result:
     $res = $this->find($sql, $debug);
@@ -469,9 +471,9 @@ class Dao
    * 
    * @param array $params
    * @param string $placeholder = null
-   * @return Dao
+   * @return self
    */
-  public final function bindParams(array $params, ?string $placeholder = null)
+  public final function bindParams(array $params, ?string $placeholder = null): self
   {
     $global = is_null($placeholder);
     $this->globalParamsKey = is_null($this->globalParamsKey) ? "key-" . uniqid() : $this->globalParamsKey;
@@ -495,9 +497,9 @@ class Dao
    * 
    * @param string $key
    * @param boolean $sanitize = true
-   * @return Dao 
+   * @return self
    */
-  public final function filter(string $key, bool $sanitize = true)
+  public final function filter(string $key, bool $sanitize = true): self
   {
     $filter = (object) [
       'key' => $key,
@@ -518,7 +520,7 @@ class Dao
    * @param boolean $sanitize = true
    * @return Dao 
    */
-  public final function and(string $key, bool $sanitize = true)
+  public final function and(string $key, bool $sanitize = true): self
   {
     if (count($this->filters) == 0) {
       throw new Exception('You can only call this method after calling filter() first.');
@@ -541,9 +543,9 @@ class Dao
    * 
    * @param string $key
    * @param boolean $sanitize = true
-   * @return Dao 
+   * @return self 
    */
-  public final function or(string $key, bool $sanitize = true)
+  public final function or(string $key, bool $sanitize = true): self
   {
     if (count($this->filters) == 0) {
       throw new Exception('You can only call this method after calling filter() first.');
@@ -566,9 +568,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self
    */
-  public final function equalsTo($value)
+  public final function equalsTo($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -589,9 +591,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self 
    */
-  public final function differentFrom($value)
+  public final function differentFrom($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -612,9 +614,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self 
    */
-  public final function biggerThan($value)
+  public final function biggerThan($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -635,9 +637,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self
    */
-  public final function lessThan($value)
+  public final function lessThan($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -658,9 +660,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self
    */
-  public final function biggerOrEqualsTo($value)
+  public final function biggerOrEqualsTo($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -681,9 +683,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self
    */
-  public final function lesserOrEqualsTo($value)
+  public final function lesserOrEqualsTo($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -704,9 +706,9 @@ class Dao
    * Returns this class instance.
    * 
    * @param mixed $value
-   * @return Dao 
+   * @return self
    */
-  public final function likeOf($value)
+  public final function likeOf($value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -727,9 +729,9 @@ class Dao
    * Returns this class instance.
    *
    * @param array $value
-   * @return Dao
+   * @return self
    */
-  public function in(array $value)
+  public function in(array $value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -750,9 +752,9 @@ class Dao
    * Returns this class instance.
    *
    * @param array $value
-   * @return Dao
+   * @return self
    */
-  public function notIn(array $value)
+  public function notIn(array $value): self
   {
     $i = count($this->filters);
     if ($i == 0 || !is_null($this->filters[$i - 1]->value)) {
@@ -773,7 +775,7 @@ class Dao
    * 
    * @return array 
    */
-  public final function getFilters()
+  public final function getFilters(): array
   {
     return $this->filters;
   }
@@ -783,7 +785,7 @@ class Dao
    * 
    * @return void 
    */
-  public static final function dbCommitChanges()
+  public static final function dbCommitChanges(): void
   {
     if (DB_CONNECT == "on" && DB_TRANSACTIONAL == "on") {
       Database::getCnn('main')->commitTransaction();
@@ -796,7 +798,7 @@ class Dao
    * 
    * @return void 
    */
-  public static final function clearPersistence()
+  public static final function clearPersistence(): void
   {
     self::$persistence = [];
   }
@@ -806,7 +808,7 @@ class Dao
    * 
    * @return void 
    */
-  public static final function flush()
+  public static final function flush(): void
   {
     self::dbCommitChanges();
     self::clearPersistence();
@@ -815,7 +817,6 @@ class Dao
   /** 
    * Selects the database to be used by all the operations, then clears persistence.
    * 
-   * @param string $dbName
    * @return void 
    * @throws Exception
    */
@@ -840,7 +841,7 @@ class Dao
    * 
    * @return void 
    */
-  private function updateCurrentExecution()
+  private function updateCurrentExecution(): void
   {
     $currentExecutionHash = $this->executionControl->executionPileHashes[0];
 
@@ -860,7 +861,7 @@ class Dao
    * 
    * @return void 
    */
-  private function registerNewExecution()
+  private function registerNewExecution(): void
   {
     $newExecutionHash = 'daoexc-' . uniqid();
 
@@ -883,7 +884,7 @@ class Dao
    * 
    * @return void 
    */
-  private function returnToPreviousExecution()
+  private function returnToPreviousExecution(): void
   {
     // 1. Unset the first hash in executionPileHashes array and its respective execution state snapshot:
     unset($this->executionControl->executionStatesSnapshots[$this->executionControl->executionPileHashes[0]]);

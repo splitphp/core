@@ -52,8 +52,7 @@ class ObjLoader
    * Returns the instance of a class registered on the collection. If the class instance isn't registered yet, 
    * create a new instance of that class, register it on the collection, then returns it.
    * 
-   * @param string $path
-   * @param string $classname
+   * @param string $filepath
    * @param array $args = []
    * @return mixed 
    */
